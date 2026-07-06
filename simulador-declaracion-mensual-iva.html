@@ -1,0 +1,1455 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulador de declaración mensual de IVA</title>
+  <style>
+    :root {
+      --ink: #17212b;
+      --muted: #5d6874;
+      --line: #d7e0e6;
+      --soft: #f3f7f8;
+      --panel: #ffffff;
+      --brand: #0a6762;
+      --brand-dark: #074b48;
+      --gold: #b48a2a;
+      --danger: #b42318;
+      --ok: #13734d;
+      --warn: #9a6700;
+      --focus: rgba(10, 103, 98, .18);
+      --shadow: 0 16px 36px rgba(24, 37, 48, .09);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f7fafb;
+      color: var(--ink);
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    button {
+      border: 0;
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 7px;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--brand-dark); }
+
+    button.secondary {
+      background: #edf3f5;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--brand-dark);
+      border: 1px solid var(--line);
+    }
+
+    button.danger { background: var(--danger); }
+
+    button.icon {
+      width: 38px;
+      padding: 0;
+      display: inline-grid;
+      place-items: center;
+      font-size: 18px;
+    }
+
+    header {
+      color: #fff;
+      background: linear-gradient(90deg, #073c39, #0a6762 62%, #8c6b1f);
+      border-bottom: 5px solid var(--gold);
+    }
+
+    .topbar {
+      width: 100%;
+      padding: 15px 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(21px, 2.4vw, 34px);
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: rgba(255,255,255,.86);
+      font-size: 14px;
+    }
+
+    .mode {
+      justify-self: end;
+      padding: 8px 11px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.26);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    main {
+      width: 100%;
+      padding: 18px 22px 30px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .band {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .band-header {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .band-header h2 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    .band-header p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .band-body {
+      padding: 16px 18px 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      grid-column: span 3;
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field.span-2 { grid-column: span 2; }
+    .field.span-4 { grid-column: span 4; }
+    .field.span-5 { grid-column: span 5; }
+    .field.span-6 { grid-column: span 6; }
+    .field.span-8 { grid-column: span 8; }
+    .field.span-12 { grid-column: span 12; }
+
+    label {
+      color: #354551;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      min-height: 39px;
+      padding: 9px 10px;
+      border: 1px solid #cbd7de;
+      border-radius: 7px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+    }
+
+    textarea { min-height: 76px; resize: vertical; }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px var(--focus);
+    }
+
+    input[type="checkbox"] {
+      width: 18px;
+      min-height: 18px;
+      accent-color: var(--brand);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .tab {
+      background: #eef4f5;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      min-height: 42px;
+    }
+
+    .tab.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: grid; gap: 14px; }
+
+    .toolbar {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+
+    .toolbar .left,
+    .toolbar .right {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      min-width: 1060px;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 13px;
+    }
+
+    th {
+      color: var(--muted);
+      background: #f2f6f7;
+      font-size: 11px;
+      text-align: left;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    td {
+      padding: 7px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    td input, td select {
+      min-width: 0;
+      min-height: 34px;
+      padding: 7px 8px;
+    }
+
+    .sales-table th:nth-child(1), .purchases-table th:nth-child(1) { width: 120px; }
+    .sales-table th:nth-child(2), .purchases-table th:nth-child(2) { width: auto; min-width: 220px; }
+    .sales-table th:nth-child(3), .purchases-table th:nth-child(3) { width: 120px; }
+    .sales-table th:nth-child(4), .purchases-table th:nth-child(4) { width: 98px; }
+    .sales-table th:nth-child(5), .purchases-table th:nth-child(5) { width: 130px; }
+    .sales-table th:nth-child(6), .purchases-table th:nth-child(6) { width: 110px; }
+    .sales-table th:nth-child(7), .purchases-table th:nth-child(7) { width: 108px; }
+    .sales-table th:nth-child(8), .purchases-table th:nth-child(8) { width: 84px; }
+    .sales-table th:nth-child(9), .purchases-table th:nth-child(9) { width: 48px; }
+
+    .withheld-table th:nth-child(1) { width: 130px; }
+    .withheld-table th:nth-child(2) { width: auto; min-width: 220px; }
+    .withheld-table th:nth-child(3) { width: 140px; }
+    .withheld-table th:nth-child(4) { width: 150px; }
+    .withheld-table th:nth-child(5) { width: 130px; }
+    .withheld-table th:nth-child(6) { width: 48px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 8px;
+      padding: 12px;
+      min-width: 0;
+    }
+
+    .kpi span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .kpi strong {
+      display: block;
+      margin-top: 4px;
+      font-size: clamp(18px, 2vw, 26px);
+      overflow-wrap: anywhere;
+    }
+
+    .kpi.ok strong { color: var(--ok); }
+    .kpi.danger strong { color: var(--danger); }
+    .kpi.warn strong { color: var(--warn); }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(320px, .9fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .summary-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .summary-row:last-child { border-bottom: 0; }
+    .summary-row strong { text-align: right; }
+
+    .final-box {
+      border: 2px solid var(--brand);
+      border-radius: 8px;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      background: #f7fbfb;
+    }
+
+    .final-box .amount {
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 950;
+      color: var(--brand-dark);
+      overflow-wrap: anywhere;
+    }
+
+    .final-box[data-state="pay"] {
+      border-color: var(--danger);
+      background: #fff6f4;
+    }
+
+    .final-box[data-state="pay"] .amount { color: var(--danger); }
+
+    .final-box[data-state="favor"] {
+      border-color: var(--ok);
+      background: #f2fbf6;
+    }
+
+    .final-box[data-state="favor"] .amount { color: var(--ok); }
+
+    .validation {
+      display: none;
+      padding: 11px 12px;
+      border: 1px solid #efc7bf;
+      border-radius: 8px;
+      background: #fff4f2;
+      color: #7a271a;
+      font-size: 13px;
+    }
+
+    .validation.show { display: block; }
+    .validation ul { margin: 6px 0 0 18px; padding: 0; }
+
+    .note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      max-width: 370px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #1e2c37;
+      color: white;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity .18s ease, transform .18s ease;
+      z-index: 10;
+      box-shadow: 0 14px 30px rgba(0,0,0,.22);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .mobile-actions {
+      display: none;
+      position: sticky;
+      bottom: 0;
+      z-index: 4;
+      padding: 10px;
+      gap: 8px;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(247,250,251,.94);
+      border-top: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+
+    @media (max-width: 1180px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .result-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 860px) {
+      .topbar {
+        grid-template-columns: 1fr;
+        padding: 13px 12px;
+      }
+      .mode { justify-self: start; }
+      main { padding: 14px 12px 78px; }
+      .band-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+      .field,
+      .field.span-2,
+      .field.span-4,
+      .field.span-5,
+      .field.span-6,
+      .field.span-8 {
+        grid-column: span 12;
+      }
+      .tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+      .tab { flex: 0 0 auto; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .toolbar { align-items: stretch; }
+      .toolbar .left, .toolbar .right { width: 100%; }
+      .toolbar button { flex: 1 1 150px; }
+      .mobile-actions { display: grid; }
+    }
+
+    @media (max-width: 640px) {
+      .band-body { padding: 14px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .table-wrap {
+        overflow: visible;
+        border: 0;
+        background: transparent;
+      }
+      table {
+        display: block;
+        min-width: 0;
+      }
+      thead { display: none; }
+      tbody {
+        display: grid;
+        gap: 12px;
+      }
+      tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+      }
+      td {
+        display: grid;
+        gap: 5px;
+        padding: 0;
+        border: 0;
+      }
+      td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+      }
+      td[data-label="Descripción"],
+      td[data-label="Proveedor"],
+      td[data-label="Cliente"],
+      td[data-label="Importe"],
+      td[data-label="Acción"] {
+        grid-column: 1 / -1;
+      }
+      td[data-label="Acción"] .icon { width: 100%; }
+      .summary-row {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .summary-row strong { text-align: left; }
+    }
+
+    @media print {
+      header, .tabs, .toolbar, .mobile-actions, .toast, #captureBand { display: none !important; }
+      main { padding: 0; }
+      .band { border: 0; box-shadow: none; }
+      .tab-panel { display: none !important; }
+      #resultPanel { display: grid !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar">
+      <div>
+        <h1>Simulador de declaración mensual de IVA</h1>
+        <p class="subtitle">Captura operaciones del periodo, calcula IVA trasladado, acreditable, retenciones y saldo a favor.</p>
+      </div>
+      <div class="mode">Modo práctica, no oficial</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="band" id="captureBand">
+      <div class="band-header">
+        <div>
+          <h2>Contribuyente y periodo</h2>
+          <p>Los datos capturados se guardan en este navegador para continuar la práctica.</p>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="secondary" id="seedBtn">Cargar caso</button>
+          <button type="button" class="ghost" id="clearBtn">Limpiar</button>
+        </div>
+      </div>
+      <div class="band-body">
+        <div class="form-grid">
+          <div class="field span-4">
+            <label for="taxpayerName">Nombre o razón social</label>
+            <input id="taxpayerName" value="Servicios Integrales del Norte SA de CV">
+          </div>
+          <div class="field span-2">
+            <label for="taxpayerRfc">RFC</label>
+            <input id="taxpayerRfc" maxlength="13" value="SIN120315AB4">
+          </div>
+          <div class="field span-3">
+            <label for="regime">Régimen fiscal</label>
+            <select id="regime">
+              <option value="601">601 - General de Ley Personas Morales</option>
+              <option value="612">612 - Actividades Empresariales</option>
+              <option value="626">626 - RESICO</option>
+              <option value="606">606 - Arrendamiento</option>
+            </select>
+          </div>
+          <div class="field span-2">
+            <label for="periodMonth">Mes</label>
+            <select id="periodMonth"></select>
+          </div>
+          <div class="field span-1">
+            <label for="periodYear">Año</label>
+            <input id="periodYear" type="number" min="2020" max="2035" value="2026">
+          </div>
+          <div class="field span-3">
+            <label for="previousBalance">Saldo a favor anterior</label>
+            <input id="previousBalance" type="number" min="0" step="0.01" value="0">
+          </div>
+          <div class="field span-3">
+            <label for="balanceApplied">Saldo a favor aplicado</label>
+            <input id="balanceApplied" type="number" min="0" step="0.01" value="0">
+          </div>
+          <div class="field span-3">
+            <label for="compensations">Compensaciones</label>
+            <input id="compensations" type="number" min="0" step="0.01" value="0">
+          </div>
+          <div class="field span-3">
+            <label for="updates">Actualización y recargos</label>
+            <input id="updates" type="number" min="0" step="0.01" value="0">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="band-header">
+        <div>
+          <h2>Declaración</h2>
+          <p>Los importes se recalculan automáticamente al modificar la captura.</p>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Secciones de declaración">
+          <button type="button" class="tab active" data-tab="salesPanel">Ventas</button>
+          <button type="button" class="tab" data-tab="purchasesPanel">Compras</button>
+          <button type="button" class="tab" data-tab="withheldPanel">Retenciones</button>
+          <button type="button" class="tab" data-tab="resultPanel">Resultado</button>
+        </div>
+      </div>
+      <div class="band-body">
+        <section class="tab-panel active" id="salesPanel">
+          <div class="toolbar">
+            <div class="left">
+              <button type="button" id="addSaleBtn">Agregar venta</button>
+              <button type="button" class="secondary" id="addSalePresetBtn">Venta 16%</button>
+            </div>
+            <div class="right note">El IVA trasladado solo considera operaciones marcadas como cobradas.</div>
+          </div>
+          <div class="table-wrap">
+            <table class="sales-table" aria-label="Ventas del periodo">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Cliente</th>
+                  <th>Base</th>
+                  <th>Tasa IVA</th>
+                  <th>IVA trasladado</th>
+                  <th>Total</th>
+                  <th>Cobrado</th>
+                  <th>Activo</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="salesRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="purchasesPanel">
+          <div class="toolbar">
+            <div class="left">
+              <button type="button" id="addPurchaseBtn">Agregar compra</button>
+              <button type="button" class="secondary" id="addPurchasePresetBtn">Compra 16%</button>
+            </div>
+            <div class="right note">El IVA acreditable solo considera compras pagadas y el porcentaje acreditable capturado.</div>
+          </div>
+          <div class="table-wrap">
+            <table class="purchases-table" aria-label="Compras y gastos del periodo">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Proveedor</th>
+                  <th>Base</th>
+                  <th>Tasa IVA</th>
+                  <th>IVA pagado</th>
+                  <th>% acreditable</th>
+                  <th>Pagado</th>
+                  <th>Activo</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="purchaseRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="withheldPanel">
+          <div class="toolbar">
+            <div class="left">
+              <button type="button" id="addWithheldBtn">Agregar retención</button>
+              <button type="button" class="secondary" id="addWithheldPresetBtn">Retención ejemplo</button>
+            </div>
+            <div class="right note">Se separan retenciones que te hicieron y retenciones efectuadas a terceros.</div>
+          </div>
+          <div class="table-wrap">
+            <table class="withheld-table" aria-label="Retenciones de IVA">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Descripción</th>
+                  <th>Tipo</th>
+                  <th>Base</th>
+                  <th>IVA retenido</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="withheldRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="resultPanel">
+          <div class="kpi-grid">
+            <div class="kpi">
+              <span>IVA trasladado cobrado</span>
+              <strong id="kpiTransferred">$0.00</strong>
+            </div>
+            <div class="kpi ok">
+              <span>IVA acreditable pagado</span>
+              <strong id="kpiCreditable">$0.00</strong>
+            </div>
+            <div class="kpi ok">
+              <span>IVA retenido al contribuyente</span>
+              <strong id="kpiWithheldToMe">$0.00</strong>
+            </div>
+            <div class="kpi warn">
+              <span>Saldo anterior aplicado</span>
+              <strong id="kpiBalanceApplied">$0.00</strong>
+            </div>
+            <div class="kpi danger">
+              <span>IVA retenido por enterar</span>
+              <strong id="kpiWithheldByMe">$0.00</strong>
+            </div>
+            <div class="kpi" id="kpiFinalCard">
+              <span>Resultado del periodo</span>
+              <strong id="kpiFinal">$0.00</strong>
+            </div>
+          </div>
+
+          <div class="result-grid">
+            <div class="band">
+              <div class="band-header">
+                <div>
+                  <h2>Determinación</h2>
+                  <p>Resumen aritmético de la declaración simulada.</p>
+                </div>
+              </div>
+              <div class="band-body">
+                <div class="summary-list" id="summaryList"></div>
+              </div>
+            </div>
+
+            <div class="final-box" id="finalBox" data-state="zero">
+              <strong id="finalTitle">Sin cantidad a pagar</strong>
+              <div class="amount" id="finalAmount">$0.00</div>
+              <div class="note" id="finalNote">Completa la captura para determinar el resultado.</div>
+            </div>
+          </div>
+
+          <div class="validation" id="validationBox"></div>
+
+          <div class="toolbar">
+            <div class="left">
+              <button type="button" id="validateBtn">Validar</button>
+              <button type="button" id="pdfBtn">Descargar reporte PDF</button>
+              <button type="button" class="secondary" id="printBtn">Imprimir</button>
+            </div>
+            <div class="right">
+              <button type="button" class="ghost" id="saveBtn">Guardar avance</button>
+            </div>
+          </div>
+
+          <p class="note">Simulador educativo. No envía declaraciones, no sustituye el portal del SAT y no constituye asesoría fiscal.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div class="mobile-actions">
+    <button type="button" id="mobileResultBtn">Resultado</button>
+    <button type="button" id="mobilePdfBtn">PDF</button>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const storeKey = 'ivaMonthlySimulatorV1';
+    const mxn = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+    const months = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+
+    let sales = [
+      { date: '2026-07-03', client: 'Escuela Técnica del Norte', base: 42000, rate: 0.16, collected: true, active: true },
+      { date: '2026-07-14', client: 'Comercializadora Sierra Azul', base: 18500, rate: 0.16, collected: true, active: true },
+      { date: '2026-07-21', client: 'Asociación Civil Cultural', base: 9000, rate: 0, collected: true, active: true }
+    ];
+    let purchases = [
+      { date: '2026-07-05', supplier: 'Proveedor de software', base: 12000, rate: 0.16, creditablePct: 100, paid: true, active: true },
+      { date: '2026-07-09', supplier: 'Gasolina y viáticos', base: 3600, rate: 0.16, creditablePct: 50, paid: true, active: true },
+      { date: '2026-07-18', supplier: 'Papelería exenta', base: 1100, rate: 0, creditablePct: 100, paid: true, active: true }
+    ];
+    let retentions = [
+      { date: '2026-07-16', description: 'Cliente retuvo IVA por servicios profesionales', type: 'toMe', base: 15000, amount: 1600 },
+      { date: '2026-07-22', description: 'Retención a proveedor persona física', type: 'byMe', base: 8000, amount: 853.33 }
+    ];
+
+    const formIds = [
+      'taxpayerName', 'taxpayerRfc', 'regime', 'periodMonth', 'periodYear',
+      'previousBalance', 'balanceApplied', 'compensations', 'updates'
+    ];
+
+    function init() {
+      renderMonths();
+      loadState();
+      formIds.forEach(id => {
+        $(id).addEventListener('input', updateAll);
+        $(id).addEventListener('change', updateAll);
+      });
+      document.querySelectorAll('.tab').forEach(button => {
+        button.addEventListener('click', () => activateTab(button.dataset.tab));
+      });
+      $('addSaleBtn').addEventListener('click', () => addSale({}));
+      $('addSalePresetBtn').addEventListener('click', () => addSale({ base: 10000, rate: 0.16, client: 'Cliente nuevo' }));
+      $('addPurchaseBtn').addEventListener('click', () => addPurchase({}));
+      $('addPurchasePresetBtn').addEventListener('click', () => addPurchase({ base: 5000, rate: 0.16, supplier: 'Proveedor nuevo' }));
+      $('addWithheldBtn').addEventListener('click', () => addRetention({}));
+      $('addWithheldPresetBtn').addEventListener('click', () => addRetention({ base: 10000, amount: 1066.67, description: 'Retención de IVA ejemplo', type: 'toMe' }));
+      $('seedBtn').addEventListener('click', seedCase);
+      $('clearBtn').addEventListener('click', clearCase);
+      $('validateBtn').addEventListener('click', () => showValidation(true));
+      $('pdfBtn').addEventListener('click', downloadPdf);
+      $('mobilePdfBtn').addEventListener('click', downloadPdf);
+      $('mobileResultBtn').addEventListener('click', () => activateTab('resultPanel'));
+      $('printBtn').addEventListener('click', () => window.print());
+      $('saveBtn').addEventListener('click', () => {
+        saveState();
+        toast('Avance guardado.');
+      });
+      renderAllTables();
+      updateAll();
+    }
+
+    function renderMonths() {
+      const currentMonth = new Date().getMonth();
+      $('periodMonth').innerHTML = months.map((month, index) => {
+        const selected = index === currentMonth ? 'selected' : '';
+        return `<option value="${index + 1}" ${selected}>${month}</option>`;
+      }).join('');
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storeKey) || 'null');
+        if (!saved) return;
+        formIds.forEach(id => {
+          if (saved.form && saved.form[id] != null) $(id).value = saved.form[id];
+        });
+        if (Array.isArray(saved.sales)) sales = saved.sales;
+        if (Array.isArray(saved.purchases)) purchases = saved.purchases;
+        if (Array.isArray(saved.retentions)) retentions = saved.retentions;
+      } catch {
+        localStorage.removeItem(storeKey);
+      }
+    }
+
+    function saveState() {
+      const form = {};
+      formIds.forEach(id => form[id] = $(id).value);
+      localStorage.setItem(storeKey, JSON.stringify({ form, sales, purchases, retentions }));
+    }
+
+    function activateTab(panelId) {
+      document.querySelectorAll('.tab').forEach(button => {
+        button.classList.toggle('active', button.dataset.tab === panelId);
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === panelId);
+      });
+      if (panelId === 'resultPanel') updateAll();
+      document.getElementById(panelId).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderAllTables() {
+      renderSales();
+      renderPurchases();
+      renderRetentions();
+    }
+
+    function renderSales() {
+      $('salesRows').innerHTML = sales.map((row, index) => {
+        const iva = row.base * row.rate;
+        const total = row.base + iva;
+        return `
+          <tr>
+            <td data-label="Fecha"><input type="date" value="${escapeAttr(row.date)}" data-kind="sale" data-index="${index}" data-field="date"></td>
+            <td data-label="Cliente"><input value="${escapeAttr(row.client)}" data-kind="sale" data-index="${index}" data-field="client"></td>
+            <td data-label="Base"><input type="number" min="0" step="0.01" value="${row.base}" data-kind="sale" data-index="${index}" data-field="base"></td>
+            <td data-label="Tasa IVA">
+              <select data-kind="sale" data-index="${index}" data-field="rate">
+                ${rateOptions(row.rate)}
+              </select>
+            </td>
+            <td data-label="IVA trasladado"><strong>${money(iva)}</strong></td>
+            <td data-label="Importe"><strong>${money(total)}</strong></td>
+            <td data-label="Cobrado"><input type="checkbox" ${row.collected ? 'checked' : ''} data-kind="sale" data-index="${index}" data-field="collected"></td>
+            <td data-label="Activo"><input type="checkbox" ${row.active ? 'checked' : ''} data-kind="sale" data-index="${index}" data-field="active"></td>
+            <td data-label="Acción"><button type="button" class="icon danger" title="Eliminar venta" data-delete-kind="sale" data-delete-index="${index}">×</button></td>
+          </tr>`;
+      }).join('');
+      bindTableInputs();
+    }
+
+    function renderPurchases() {
+      $('purchaseRows').innerHTML = purchases.map((row, index) => {
+        const iva = row.base * row.rate;
+        return `
+          <tr>
+            <td data-label="Fecha"><input type="date" value="${escapeAttr(row.date)}" data-kind="purchase" data-index="${index}" data-field="date"></td>
+            <td data-label="Proveedor"><input value="${escapeAttr(row.supplier)}" data-kind="purchase" data-index="${index}" data-field="supplier"></td>
+            <td data-label="Base"><input type="number" min="0" step="0.01" value="${row.base}" data-kind="purchase" data-index="${index}" data-field="base"></td>
+            <td data-label="Tasa IVA">
+              <select data-kind="purchase" data-index="${index}" data-field="rate">
+                ${rateOptions(row.rate)}
+              </select>
+            </td>
+            <td data-label="IVA pagado"><strong>${money(iva)}</strong></td>
+            <td data-label="% acreditable"><input type="number" min="0" max="100" step="1" value="${row.creditablePct}" data-kind="purchase" data-index="${index}" data-field="creditablePct"></td>
+            <td data-label="Pagado"><input type="checkbox" ${row.paid ? 'checked' : ''} data-kind="purchase" data-index="${index}" data-field="paid"></td>
+            <td data-label="Activo"><input type="checkbox" ${row.active ? 'checked' : ''} data-kind="purchase" data-index="${index}" data-field="active"></td>
+            <td data-label="Acción"><button type="button" class="icon danger" title="Eliminar compra" data-delete-kind="purchase" data-delete-index="${index}">×</button></td>
+          </tr>`;
+      }).join('');
+      bindTableInputs();
+    }
+
+    function renderRetentions() {
+      $('withheldRows').innerHTML = retentions.map((row, index) => `
+        <tr>
+          <td data-label="Fecha"><input type="date" value="${escapeAttr(row.date)}" data-kind="retention" data-index="${index}" data-field="date"></td>
+          <td data-label="Descripción"><input value="${escapeAttr(row.description)}" data-kind="retention" data-index="${index}" data-field="description"></td>
+          <td data-label="Tipo">
+            <select data-kind="retention" data-index="${index}" data-field="type">
+              <option value="toMe" ${row.type === 'toMe' ? 'selected' : ''}>Me retuvieron IVA</option>
+              <option value="byMe" ${row.type === 'byMe' ? 'selected' : ''}>Retuve a terceros</option>
+            </select>
+          </td>
+          <td data-label="Base"><input type="number" min="0" step="0.01" value="${row.base}" data-kind="retention" data-index="${index}" data-field="base"></td>
+          <td data-label="IVA retenido"><input type="number" min="0" step="0.01" value="${row.amount}" data-kind="retention" data-index="${index}" data-field="amount"></td>
+          <td data-label="Acción"><button type="button" class="icon danger" title="Eliminar retención" data-delete-kind="retention" data-delete-index="${index}">×</button></td>
+        </tr>`).join('');
+      bindTableInputs();
+    }
+
+    function rateOptions(current) {
+      return [
+        [0.16, '16%'],
+        [0.08, '8%'],
+        [0, '0% / exento']
+      ].map(([value, label]) => `<option value="${value}" ${Number(current) === value ? 'selected' : ''}>${label}</option>`).join('');
+    }
+
+    function bindTableInputs() {
+      document.querySelectorAll('[data-kind]').forEach(input => {
+        input.oninput = handleRowInput;
+        input.onchange = (event) => {
+          handleRowInput(event);
+          renderAllTables();
+          updateAll();
+        };
+      });
+      document.querySelectorAll('[data-delete-kind]').forEach(button => {
+        button.onclick = () => deleteRow(button.dataset.deleteKind, Number(button.dataset.deleteIndex));
+      });
+    }
+
+    function handleRowInput(event) {
+      const kind = event.target.dataset.kind;
+      const index = Number(event.target.dataset.index);
+      const field = event.target.dataset.field;
+      const target = collection(kind)[index];
+      if (!target) return;
+      if (event.target.type === 'checkbox') {
+        target[field] = event.target.checked;
+      } else if (['base', 'rate', 'creditablePct', 'amount'].includes(field)) {
+        target[field] = Number(event.target.value || 0);
+      } else {
+        target[field] = event.target.value;
+      }
+      updateAll();
+    }
+
+    function collection(kind) {
+      if (kind === 'sale') return sales;
+      if (kind === 'purchase') return purchases;
+      return retentions;
+    }
+
+    function deleteRow(kind, index) {
+      collection(kind).splice(index, 1);
+      if (kind === 'sale') renderSales();
+      if (kind === 'purchase') renderPurchases();
+      if (kind === 'retention') renderRetentions();
+      updateAll();
+      toast('Registro eliminado.');
+    }
+
+    function addSale(seed) {
+      sales.push({
+        date: periodDate(),
+        client: seed.client || 'Cliente',
+        base: Number(seed.base || 0),
+        rate: Number(seed.rate ?? 0.16),
+        collected: true,
+        active: true
+      });
+      renderSales();
+      updateAll();
+      toast('Venta agregada.');
+    }
+
+    function addPurchase(seed) {
+      purchases.push({
+        date: periodDate(),
+        supplier: seed.supplier || 'Proveedor',
+        base: Number(seed.base || 0),
+        rate: Number(seed.rate ?? 0.16),
+        creditablePct: 100,
+        paid: true,
+        active: true
+      });
+      renderPurchases();
+      updateAll();
+      toast('Compra agregada.');
+    }
+
+    function addRetention(seed) {
+      retentions.push({
+        date: periodDate(),
+        description: seed.description || 'Retención de IVA',
+        type: seed.type || 'toMe',
+        base: Number(seed.base || 0),
+        amount: Number(seed.amount || 0)
+      });
+      renderRetentions();
+      updateAll();
+      toast('Retención agregada.');
+    }
+
+    function periodDate() {
+      const year = Number($('periodYear').value || new Date().getFullYear());
+      const month = String($('periodMonth').value || 1).padStart(2, '0');
+      return `${year}-${month}-01`;
+    }
+
+    function compute() {
+      const activeSales = sales.filter(row => row.active);
+      const activePurchases = purchases.filter(row => row.active);
+      const salesBase = activeSales.reduce((sum, row) => sum + positive(row.base), 0);
+      const transferredTotal = activeSales.reduce((sum, row) => sum + positive(row.base) * positive(row.rate), 0);
+      const transferredCollected = activeSales
+        .filter(row => row.collected)
+        .reduce((sum, row) => sum + positive(row.base) * positive(row.rate), 0);
+      const transferredPending = transferredTotal - transferredCollected;
+
+      const purchaseBase = activePurchases.reduce((sum, row) => sum + positive(row.base), 0);
+      const ivaPaidTotal = activePurchases.reduce((sum, row) => sum + positive(row.base) * positive(row.rate), 0);
+      const creditable = activePurchases
+        .filter(row => row.paid)
+        .reduce((sum, row) => {
+          const pct = Math.min(100, Math.max(0, Number(row.creditablePct || 0))) / 100;
+          return sum + positive(row.base) * positive(row.rate) * pct;
+        }, 0);
+      const pendingCredit = activePurchases
+        .filter(row => !row.paid)
+        .reduce((sum, row) => sum + positive(row.base) * positive(row.rate), 0);
+      const nonCreditable = activePurchases
+        .filter(row => row.paid)
+        .reduce((sum, row) => {
+          const pct = Math.min(100, Math.max(0, Number(row.creditablePct || 0))) / 100;
+          return sum + positive(row.base) * positive(row.rate) * (1 - pct);
+        }, 0);
+
+      const withheldToMe = retentions
+        .filter(row => row.type === 'toMe')
+        .reduce((sum, row) => sum + positive(row.amount), 0);
+      const withheldByMe = retentions
+        .filter(row => row.type === 'byMe')
+        .reduce((sum, row) => sum + positive(row.amount), 0);
+      const previousBalance = positive($('previousBalance').value);
+      const requestedBalanceApplied = positive($('balanceApplied').value);
+      const compensations = positive($('compensations').value);
+      const updates = positive($('updates').value);
+      const maxBalanceApplied = Math.min(previousBalance, requestedBalanceApplied);
+      const ivaDetermined = transferredCollected - creditable;
+      const afterReductions = ivaDetermined - withheldToMe - maxBalanceApplied - compensations;
+      const finalWithUpdates = afterReductions + updates;
+      const amountToPay = Math.max(0, finalWithUpdates);
+      const favorGenerated = Math.max(0, -finalWithUpdates);
+      const availableFavor = Math.max(0, previousBalance - maxBalanceApplied) + favorGenerated;
+      const totalToEnter = amountToPay + withheldByMe;
+
+      return {
+        salesBase,
+        transferredTotal,
+        transferredCollected,
+        transferredPending,
+        purchaseBase,
+        ivaPaidTotal,
+        creditable,
+        pendingCredit,
+        nonCreditable,
+        withheldToMe,
+        withheldByMe,
+        previousBalance,
+        requestedBalanceApplied,
+        maxBalanceApplied,
+        compensations,
+        updates,
+        ivaDetermined,
+        afterReductions,
+        finalWithUpdates,
+        amountToPay,
+        favorGenerated,
+        availableFavor,
+        totalToEnter
+      };
+    }
+
+    function updateAll() {
+      const c = compute();
+      $('kpiTransferred').textContent = money(c.transferredCollected);
+      $('kpiCreditable').textContent = money(c.creditable);
+      $('kpiWithheldToMe').textContent = money(c.withheldToMe);
+      $('kpiBalanceApplied').textContent = money(c.maxBalanceApplied);
+      $('kpiWithheldByMe').textContent = money(c.withheldByMe);
+      const finalText = c.totalToEnter > 0 ? money(c.totalToEnter) : c.favorGenerated > 0 ? money(c.favorGenerated) : money(0);
+      $('kpiFinal').textContent = finalText;
+      $('kpiFinalCard').className = 'kpi ' + (c.totalToEnter > 0 ? 'danger' : c.favorGenerated > 0 ? 'ok' : '');
+      renderSummary(c);
+      updateFinalBox(c);
+      showValidation(false);
+      saveState();
+    }
+
+    function renderSummary(c) {
+      const rows = [
+        ['Base de ventas activas', c.salesBase],
+        ['IVA trasladado total del periodo', c.transferredTotal],
+        ['IVA trasladado cobrado', c.transferredCollected],
+        ['IVA trasladado pendiente de cobro', c.transferredPending],
+        ['Base de compras y gastos activos', c.purchaseBase],
+        ['IVA pagado en compras', c.ivaPaidTotal],
+        ['IVA acreditable del periodo', c.creditable],
+        ['IVA pendiente de acreditamiento', c.pendingCredit],
+        ['IVA no acreditable', c.nonCreditable],
+        ['IVA determinado antes de reducciones', c.ivaDetermined],
+        ['Menos IVA retenido al contribuyente', -c.withheldToMe],
+        ['Menos saldo a favor aplicado', -c.maxBalanceApplied],
+        ['Menos compensaciones', -c.compensations],
+        ['Más actualización y recargos', c.updates],
+        ['IVA retenido por enterar a terceros', c.withheldByMe],
+        ['Total estimado a enterar', c.totalToEnter],
+        ['Saldo a favor disponible después del periodo', c.availableFavor]
+      ];
+      $('summaryList').innerHTML = rows.map(([label, value]) => `
+        <div class="summary-row">
+          <span>${escapeHtml(label)}</span>
+          <strong>${money(value)}</strong>
+        </div>`).join('');
+    }
+
+    function updateFinalBox(c) {
+      const box = $('finalBox');
+      if (c.totalToEnter > 0) {
+        box.dataset.state = 'pay';
+        $('finalTitle').textContent = 'Total estimado a enterar';
+        $('finalAmount').textContent = money(c.totalToEnter);
+        $('finalNote').textContent = `IVA propio a cargo: ${money(c.amountToPay)}. IVA retenido a terceros por enterar: ${money(c.withheldByMe)}.`;
+      } else if (c.favorGenerated > 0) {
+        box.dataset.state = 'favor';
+        $('finalTitle').textContent = 'Saldo a favor generado';
+        $('finalAmount').textContent = money(c.favorGenerated);
+        $('finalNote').textContent = `Saldo a favor disponible acumulado: ${money(c.availableFavor)}.`;
+      } else {
+        box.dataset.state = 'zero';
+        $('finalTitle').textContent = 'Sin cantidad a pagar';
+        $('finalAmount').textContent = money(0);
+        $('finalNote').textContent = `Saldo a favor disponible acumulado: ${money(c.availableFavor)}.`;
+      }
+    }
+
+    function validate() {
+      const errors = [];
+      if (!$('taxpayerName').value.trim()) errors.push('Captura el nombre o razón social.');
+      if (!validRfc($('taxpayerRfc').value.trim())) errors.push('El RFC debe tener formato válido para persona física o moral.');
+      if (Number($('balanceApplied').value || 0) > Number($('previousBalance').value || 0)) {
+        errors.push('El saldo a favor aplicado no debe ser mayor que el saldo anterior disponible.');
+      }
+      sales.forEach((row, index) => {
+        if (row.active && !row.client.trim()) errors.push(`La venta ${index + 1} necesita cliente.`);
+        if (row.active && positive(row.base) <= 0) errors.push(`La venta ${index + 1} necesita base mayor que cero.`);
+      });
+      purchases.forEach((row, index) => {
+        if (row.active && !row.supplier.trim()) errors.push(`La compra ${index + 1} necesita proveedor.`);
+        if (row.active && positive(row.base) <= 0) errors.push(`La compra ${index + 1} necesita base mayor que cero.`);
+        if (Number(row.creditablePct) < 0 || Number(row.creditablePct) > 100) errors.push(`La compra ${index + 1} debe tener porcentaje acreditable entre 0 y 100.`);
+      });
+      retentions.forEach((row, index) => {
+        if (!row.description.trim()) errors.push(`La retención ${index + 1} necesita descripción.`);
+        if (positive(row.amount) <= 0) errors.push(`La retención ${index + 1} necesita importe mayor que cero.`);
+      });
+      if (!sales.some(row => row.active) && !purchases.some(row => row.active)) {
+        errors.push('Captura al menos una venta o compra activa.');
+      }
+      return errors;
+    }
+
+    function showValidation(force) {
+      const errors = validate();
+      const box = $('validationBox');
+      if (!force && !errors.length) {
+        box.classList.remove('show');
+        return true;
+      }
+      if (errors.length) {
+        box.innerHTML = `<strong>Revisa la declaración:</strong><ul>${errors.map(error => `<li>${escapeHtml(error)}</li>`).join('')}</ul>`;
+        box.classList.add('show');
+        return false;
+      }
+      box.innerHTML = '<strong>Validación completa.</strong> La declaración simulada está lista para generar reporte.';
+      box.classList.add('show');
+      toast('Validación completa.');
+      return true;
+    }
+
+    function seedCase() {
+      sales = [
+        { date: periodDate(), client: 'Universidad del Norte', base: 56000, rate: 0.16, collected: true, active: true },
+        { date: periodDate(), client: 'Distribuidora Centro', base: 22000, rate: 0.16, collected: false, active: true },
+        { date: periodDate(), client: 'Cliente zona fronteriza', base: 18000, rate: 0.08, collected: true, active: true }
+      ];
+      purchases = [
+        { date: periodDate(), supplier: 'Licenciamiento de software', base: 14000, rate: 0.16, creditablePct: 100, paid: true, active: true },
+        { date: periodDate(), supplier: 'Automóvil uso mixto', base: 6500, rate: 0.16, creditablePct: 50, paid: true, active: true },
+        { date: periodDate(), supplier: 'Servicio pendiente de pago', base: 9000, rate: 0.16, creditablePct: 100, paid: false, active: true }
+      ];
+      retentions = [
+        { date: periodDate(), description: 'Retención practicada por cliente persona moral', type: 'toMe', base: 21000, amount: 2240 },
+        { date: periodDate(), description: 'Retención a proveedor persona física', type: 'byMe', base: 12000, amount: 1280 }
+      ];
+      $('previousBalance').value = 2500;
+      $('balanceApplied').value = 1200;
+      $('compensations').value = 0;
+      $('updates').value = 0;
+      renderAllTables();
+      updateAll();
+      toast('Caso de práctica cargado.');
+    }
+
+    function clearCase() {
+      sales = [];
+      purchases = [];
+      retentions = [];
+      $('previousBalance').value = 0;
+      $('balanceApplied').value = 0;
+      $('compensations').value = 0;
+      $('updates').value = 0;
+      renderAllTables();
+      updateAll();
+      toast('Captura limpia.');
+    }
+
+    function downloadPdf() {
+      activateTab('resultPanel');
+      if (!showValidation(true)) return;
+      const blob = buildPdf();
+      downloadBlob(blob, reportFileName(), 'application/pdf');
+      toast('Reporte PDF descargado.');
+    }
+
+    function buildPdf() {
+      const c = compute();
+      const data = declarationData();
+      const lines = [
+        { text: 'Declaracion mensual de IVA - simulador', size: 18, bold: true },
+        { text: 'Documento educativo sin validez fiscal.', size: 9 },
+        { text: `${data.taxpayerName} · RFC ${data.taxpayerRfc}`, size: 11, bold: true },
+        { text: `Periodo: ${months[Number(data.periodMonth) - 1]} ${data.periodYear} · Regimen ${data.regime}`, size: 10 },
+        { text: '' },
+        { text: 'Determinacion', size: 13, bold: true },
+        { text: `IVA trasladado cobrado: ${money(c.transferredCollected)}` },
+        { text: `IVA acreditable pagado: ${money(c.creditable)}` },
+        { text: `IVA determinado: ${money(c.ivaDetermined)}` },
+        { text: `IVA retenido al contribuyente: ${money(c.withheldToMe)}` },
+        { text: `Saldo a favor aplicado: ${money(c.maxBalanceApplied)}` },
+        { text: `Compensaciones: ${money(c.compensations)}` },
+        { text: `Actualizacion y recargos: ${money(c.updates)}` },
+        { text: `IVA retenido por enterar a terceros: ${money(c.withheldByMe)}` },
+        { text: '' },
+        { text: c.totalToEnter > 0 ? `TOTAL ESTIMADO A ENTERAR: ${money(c.totalToEnter)}` : c.favorGenerated > 0 ? `SALDO A FAVOR GENERADO: ${money(c.favorGenerated)}` : 'SIN CANTIDAD A PAGAR: $0.00', size: 16, bold: true },
+        { text: `IVA propio a cargo: ${money(c.amountToPay)}` },
+        { text: `Saldo a favor disponible despues del periodo: ${money(c.availableFavor)}` },
+        { text: '' },
+        { text: 'Ventas activas', size: 13, bold: true }
+      ];
+      sales.filter(row => row.active).forEach((row, index) => {
+        lines.push({ text: `${index + 1}. ${row.date} ${row.client} · Base ${money(row.base)} · IVA ${money(row.base * row.rate)} · ${row.collected ? 'Cobrado' : 'Pendiente'}` });
+      });
+      lines.push({ text: '' });
+      lines.push({ text: 'Compras activas', size: 13, bold: true });
+      purchases.filter(row => row.active).forEach((row, index) => {
+        lines.push({ text: `${index + 1}. ${row.date} ${row.supplier} · Base ${money(row.base)} · IVA ${money(row.base * row.rate)} · Acreditable ${row.creditablePct}% · ${row.paid ? 'Pagado' : 'Pendiente'}` });
+      });
+      lines.push({ text: '' });
+      lines.push({ text: 'Retenciones', size: 13, bold: true });
+      retentions.forEach((row, index) => {
+        lines.push({ text: `${index + 1}. ${row.date} ${row.description} · ${row.type === 'toMe' ? 'Me retuvieron' : 'Retuve a terceros'} · ${money(row.amount)}` });
+      });
+      return simplePdf(lines);
+    }
+
+    function simplePdf(lines) {
+      const objects = [];
+      const content = pdfContent(lines);
+      objects.push('<< /Type /Catalog /Pages 2 0 R >>');
+      objects.push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+      objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>');
+      objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+      objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+      objects.push(`<< /Length ${byteLength(content)} >>\nstream\n${content}\nendstream`);
+      let pdf = '%PDF-1.4\n';
+      const offsets = [0];
+      objects.forEach((obj, index) => {
+        offsets.push(byteLength(pdf));
+        pdf += `${index + 1} 0 obj\n${obj}\nendobj\n`;
+      });
+      const xref = byteLength(pdf);
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      offsets.slice(1).forEach(offset => {
+        pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
+      });
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+      return new Blob([pdf], { type: 'application/pdf' });
+    }
+
+    function pdfContent(lines) {
+      let y = 750;
+      const commands = [
+        '0.96 0.98 0.98 rg 0 0 612 792 re f',
+        '0.04 0.31 0.29 rg 0 742 612 50 re f',
+        '0.70 0.54 0.16 rg 0 737 612 5 re f',
+        '0 0 0 rg'
+      ];
+      lines.forEach(line => {
+        const size = line.size || 10;
+        const font = line.bold ? 'F2' : 'F1';
+        const wrapped = line.text ? wrapText(line.text, 96) : [''];
+        wrapped.forEach(text => {
+          if (!text) {
+            y -= 10;
+            return;
+          }
+          if (y < 44) return;
+          const color = y > 736 ? '1 1 1 rg' : '0.08 0.13 0.17 rg';
+          commands.push(`BT /${font} ${size} Tf ${color} 44 ${y} Td (${pdfEscape(text)}) Tj ET`);
+          y -= size + 5;
+        });
+      });
+      return commands.join('\n');
+    }
+
+    function declarationData() {
+      const data = {};
+      formIds.forEach(id => data[id] = $(id).value);
+      return data;
+    }
+
+    function reportFileName() {
+      const data = declarationData();
+      const month = String(data.periodMonth).padStart(2, '0');
+      return `declaracion_iva_${safeFile(data.taxpayerRfc || 'RFC')}_${data.periodYear}_${month}.pdf`;
+    }
+
+    function validRfc(value) {
+      const rfc = String(value || '').trim().toUpperCase();
+      return /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(rfc);
+    }
+
+    function positive(value) {
+      return Math.max(0, Number(value || 0));
+    }
+
+    function money(value) {
+      return mxn.format(Number(value || 0));
+    }
+
+    function wrapText(text, max) {
+      const words = String(text || '').replace(/\s+/g, ' ').trim().split(' ');
+      const lines = [];
+      let line = '';
+      words.forEach(word => {
+        if ((line + ' ' + word).trim().length > max) {
+          if (line) lines.push(line);
+          line = word;
+        } else {
+          line = (line + ' ' + word).trim();
+        }
+      });
+      if (line) lines.push(line);
+      return lines.length ? lines : [''];
+    }
+
+    function downloadBlob(content, filename, type) {
+      const blob = content instanceof Blob ? content : new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function toast(message) {
+      const node = $('toast');
+      node.textContent = message;
+      node.classList.add('show');
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => node.classList.remove('show'), 2400);
+    }
+
+    function escapeHtml(value) {
+      return String(value || '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value).replace(/`/g, '&#96;');
+    }
+
+    function pdfEscape(value) {
+      return String(value || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^\x20-\x7E]/g, '')
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
+    }
+
+    function safeFile(value) {
+      return String(value || '').replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '');
+    }
+
+    function byteLength(value) {
+      return new Blob([value]).size;
+    }
+
+    init();
+  </script>
+</body>
+</html>
